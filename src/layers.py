@@ -76,7 +76,7 @@ class Model:
         print(loss)
         return loss
     
-    def backward_propagation(self, A, Z,y_train, x_train_):
+    def backward_propagation(self, A, y_train, x_train_):
         
         Target,N = np.eye(2)[y_train], len(y_train)
         i  = len(self.network)
@@ -104,7 +104,7 @@ class Model:
             L = self.network[i]
             Wnew =  L._weights - 0.01 * dw[i]
             Bnew  =  L._bias - 0.01*db[i]
-            print(f"Wnew {Wnew} ||| Bnew {Bnew}")
+            # print(f"Wnew {Wnew} ||| Bnew {Bnew}")
             L._weights = Wnew
             L._bias = Bnew
 
@@ -138,9 +138,9 @@ model.createNetwork([layer0,layer1, layer2])
 print(len(model.network))
 z , a = model.forward_propagation(x_train_)
 model.compute_loss(a[-1], y_train)
-model.backward_propagation(a,z,y_train)
-
-
+model.backward_propagation(a,y_train,x_train_)
+z , a = model.forward_propagation(x_train_)
+model.compute_loss(a[-1], y_train)
 
 
 # Target = np.eye(2)[y_train]
