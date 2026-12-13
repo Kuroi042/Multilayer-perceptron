@@ -76,26 +76,38 @@ class Model:
         print(loss)
         return loss
     
-    def backward_propagation(self, A, Z,y_train):
+    def backward_propagation(self, A, Z,y_train, x_train_):
         
-        Target,N = np.eye(2)[y_train],455
-        i  = len(self.network)-1
-        # dw , dz = [],[]
+        Target,N = np.eye(2)[y_train], len(y_train)
+        i  = len(self.network)
+        dw, dz, db = [None]*i, [None]*i, [None]*i
+        i-=1
         for L in reversed(self.network):
+            
             #weights
-            if  i == len(self.network)-1:
+            if i == len(self.network)-1: #outputlayer 
                 dz[i] = (A[i]-Target)/N
-                dw[i] = A[i-1].transpose() @ dz[i] #we use the previews A
-            else :
-                dz[i] = dz[i+1]@L[i].L.transpose()*sigmoid_derivative(A[i])
+            else: #hiddern layers
+                dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])
+                        # Calculate dw
+            if i > 0:
+                dw[i] = A[i-1].T @ dz[i]  #we use the previews A
+            else:
+                dw[i] = x_train_.T @ dz[i]
+            
             print(f"Dw[i] {dw[i].shape}")
             #biase
-            db2 = np.sum(dz[i], axis=0, keepdims=True)
-            print(db2.shape)
-            Wnew =  L._weights - 0.01 * dw[i]
-            Bnew  =  L._bias - 0.01*db2
-            print(f"Wnew {Wnew} ||| Bnew {Bnew}")
+            db[i] = np.sum(dz[i], axis=0, keepdims=True)
+            print(db[i].shape)
             i -=1
+        for  i in range(len(self.network)):
+            L = self.network[i]
+            Wnew =  L._weights - 0.01 * dw[i]
+            Bnew  =  L._bias - 0.01*db[i]
+            print(f"Wnew {Wnew} ||| Bnew {Bnew}")
+            L._weights = Wnew
+            L._bias = Bnew
+
     
 
 
