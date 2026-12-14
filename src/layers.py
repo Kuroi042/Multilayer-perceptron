@@ -1,7 +1,7 @@
-from fn_split import x_train_, x_valid_, y_train, y_valid
+from fn_split import x_train, x_valid, y_train, y_valid
 from activations import sigmoid ,sigmoid_derivative ,softmax
-import random
-LR =0.01
+import matplotlib.pyplot as plt
+LR =0
 import numpy as np
 rng = np.random.default_rng(seed=42)
 
@@ -18,8 +18,16 @@ class Layer:
         self.activation = activation
         self._bias  = np.zeros((1,_neurons), dtype=float)
         ## create weight for each feature input in a neuron
-        self._weights = rng.standard_normal((in_features,_neurons))*0.01  #(number if input , Nueurons) 
-    # accept the input shape of (input, features)
+        limit = np.sqrt(6 / (in_features + _neurons))
+
+        self._weights = rng.uniform(
+            -limit,
+            limit,
+            size=(in_features, _neurons)
+        )
+
+        self._bias = np.zeros((1, _neurons))
+    
     def forward(self, x):
         # print(x.shape)
         # print("weight ", self._weights.shape)
@@ -27,17 +35,6 @@ class Layer:
         A = (self.sigmoid_act(Z)) if self.activation == "sigmoid" else softmax(Z)
         return Z , A
 
-    # def CCEntropy(self, Predicted , Target):
-    #     save = np.clip(Predicted, 0.0000001, 1) #prevent calculating log(0)
-    #     # Target    = [1, 0]
-    #     # Predicted = [0.9, 0.1]
-    #     # [1,0]*[log(0.9),log(0.1)] = [log(0.9),0 ]
-    #     #see test.py 
-    #     Target = np.eye(2)[Target]
-    #     loss = Target * np.log(save)
-    #     loss = -1 * (np.sum(loss, axis=1))      
-    #     loss =  np.mean(loss)
-    #     return loss
             
     def sigmoid_act(self,z):
             return sigmoid(z)
@@ -51,14 +48,15 @@ class Model:
     def createNetwork(self,Layers:list):
         self.network =  Layers
         return self.network
-    def forward_propagation(self ,x_train_):
+    
+    def forward_propagation(self ,x_train):
         Activation=[]
         weighted_sum = []
         for i in self.network:
-            Z , A  =i.forward( x_train_)
+            Z , A  =i.forward( x_train)
             Activation.append(A)
             weighted_sum.append(Z)
-            x_train_ = A
+            x_train = A
         return weighted_sum , Activation
     
     def compute_loss(self, A2 , y_train):
@@ -73,7 +71,7 @@ class Model:
         loss =  np.mean(loss)
         return loss
     
-    def backward_propagation(self, A, Lr , y_train, x_train_):
+    def backward_propagation(self, A, Lr , y_train, x_train):
         
         Target,N = np.eye(2)[y_train], len(y_train)
         i  = len(self.network)
@@ -90,7 +88,7 @@ class Model:
             if i > 0:
                 dw[i] = A[i-1].T @ dz[i]  #we use the previews A
             else:
-                dw[i] = x_train_.T @ dz[i]
+                dw[i] = x_train.T @ dz[i]
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
@@ -101,40 +99,69 @@ class Model:
             L._weights = Wnew
             L._bias = Bnew
 
-    def fit(self,LR, x_train_, y_train , epochs):
-        val_history ,history= [] ,[]
+    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid):
+        history, val_history, train_acc, val_acc = [], [], [], []
+        x_train = np.asarray(x_train, dtype=float)
+        y_train = np.asarray(y_train)
         for epoch in range(epochs):
-            Z,A  =  self.forward_propagation(x_train_)
+            Z,A  =  self.forward_propagation(x_train)
             A2= A[-1]
             loss = self.compute_loss(A2,y_train)
             history.append(loss)
-            self.backward_propagation(A,LR, y_train, x_train_)
-            Z,V = self.forward_propagation(x_valid_)
+            self.backward_propagation(A,LR, y_train, x_train)
+            Z,V = self.forward_propagation(x_valid)
             V2 = V[-1]
             ValidLoss = self.compute_loss(V2, y_valid)
             val_history.append(ValidLoss)
-            print(f"epoch: {epoch} | loss: {loss} , val_history: {ValidLoss}")
+            train_acc.append(np.mean(np.argmax(A2, axis=1) == y_train))
+            val_acc.append(np.mean(np.argmax(V2, axis=1) == y_valid))
+            if epoch % 50 == 0:
+                print(f"epoch: {epoch} | loss: {loss:.4f} | val: {ValidLoss:.4f}")
+        return history , val_history ,train_acc,val_acc
 
-        return history , val_history
+    def predict(self, x):
+        _, A = self.forward_propagation(x)
+        return np.argmax(A[-1], axis=1)
 
-    def predict(self,x):
-        Z,A =  self.forward_propagation(x)
-        A2 =  A[-1]
-        value =  np.argmax(A2,axis=1)
-        print(value.shape)
+        
+    def evaluate(self, x, y):
+        return np.mean(self.predict(x) == y)
 
+    def Fullplot(self, history, val_history, train_acc=None, val_acc=None):
+        fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+
+        #  loss
+        ax[0].plot(history, label="train")
+        ax[0].plot(val_history, label="valid")
+        ax[0].set_xlabel("epoch"); ax[0].set_ylabel("loss")
+        ax[0].set_title("Loss"); ax[0].legend()
+
+        # accuracy
+        if train_acc is not None:
+            ax[1].plot(train_acc, label="train")
+            ax[1].plot(val_acc, label="valid")
+            ax[1].set_xlabel("epoch"); ax[1].set_ylabel("accuracy")
+            ax[1].set_title("Accuracy"); ax[1].legend()
+
+        plt.tight_layout()
+        plt.show()
 
 layer0 = Layer(23,20)
 newshape_input =  rng.standard_normal((100,30))
 layer1 = Layer(20,10)
 layer2 = Layer(10,2,activation="softmax")
 
+
 model = Model()
 model.createNetwork([layer0,layer1, layer2])
-z , a = model.forward_propagation(x_train_)
+
+z , a = model.forward_propagation(x_train)
 model.compute_loss(a[-1], y_train)
-model.fit(LR,x_train_,y_train,10)
-model.predict(x_valid_)
+history , val_history ,train_acc,val_acc = model.fit( 0.4, x_train, y_train, 1000, x_valid, y_valid)
+# accuracy =  model.evaluate(x_valid)
+pred = model.predict(x_valid)
+model.Fullplot(history, val_history,train_acc,val_acc)
+
 
 # Target = np.eye(2)[y_train]
 # print(y_train.shape)
