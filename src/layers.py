@@ -1,7 +1,7 @@
 from fn_split import x_train_, x_valid_, y_train, y_valid
 from activations import sigmoid ,sigmoid_derivative ,softmax
 import random
-
+LR =0.01
 import numpy as np
 rng = np.random.default_rng(seed=42)
 
@@ -58,8 +58,6 @@ class Model:
             Z , A  =i.forward( x_train_)
             Activation.append(A)
             weighted_sum.append(Z)
-            # print(f"Layerrrrr:{A.shape} {Z.shape}")
-            # print(a)
             x_train_ = A
         return weighted_sum , Activation
     
@@ -73,10 +71,9 @@ class Model:
         loss = Target * np.log(save)
         loss = -1 * (np.sum(loss, axis=1))      
         loss =  np.mean(loss)
-        print(loss)
         return loss
     
-    def backward_propagation(self, A, y_train, x_train_):
+    def backward_propagation(self, A, Lr , y_train, x_train_):
         
         Target,N = np.eye(2)[y_train], len(y_train)
         i  = len(self.network)
@@ -95,52 +92,38 @@ class Model:
             else:
                 dw[i] = x_train_.T @ dz[i]
             
-            print(f"Dw[i] {dw[i].shape}")
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
-            print(db[i].shape)
             i -=1
         for  i in range(len(self.network)):
             L = self.network[i]
-            Wnew =  L._weights - 0.01 * dw[i]
-            Bnew  =  L._bias - 0.01*db[i]
-            # print(f"Wnew {Wnew} ||| Bnew {Bnew}")
+            Wnew =  L._weights - Lr * dw[i]
+            Bnew  =  L._bias - Lr*db[i]
             L._weights = Wnew
             L._bias = Bnew
 
-    
-
+    def fit(self, x_train_, y_train , epochs):
+        history= []
+        for epoch in range(epochs):
+            Z,A  =  self.forward_propagation(x_train_)
+            A2= A[-1]
+            loss = self.compute_loss(A2,y_train)
+            history.append(loss)
+            self.backward_propagation(A,LR, y_train, x_train_)
+            print(f"epoch: {epoch} | loss: {loss}")
+        return history
 
 
 layer0 = Layer(23,20)
-#newshape_input =  rng.standard_normal((100,30))100sample rows , 30 number feature cols 
-# newshape_input =  rng.standard_normal((100,30))
-
 newshape_input =  rng.standard_normal((100,30))
-# print(newshape_input.shape)
-#remmebre Z  = is the sigmoid output of AA 
-# Z , A= layer0.forward(x_train_)
-# print(f"A0 {A.shape} , z: {Z.shape}")
-
 layer1 = Layer(20,10)
-#
-# Z , A1= layer1.forward(A) #use A output as input in te net forwad because is the 
-####new input 
-# print(f"A1 {A1.shape} , z: {Z.shape}")
-# def createNetwork(Layers:list):
-#      return Layers
-
 layer2 = Layer(10,2,activation="softmax")
-# Z , A2= layer2.forward(A1)
 
 model = Model()
 model.createNetwork([layer0,layer1, layer2])
-print(len(model.network))
 z , a = model.forward_propagation(x_train_)
 model.compute_loss(a[-1], y_train)
-model.backward_propagation(a,y_train,x_train_)
-z , a = model.forward_propagation(x_train_)
-model.compute_loss(a[-1], y_train)
+model.fit(x_train_,y_train,10)
 
 
 # Target = np.eye(2)[y_train]
