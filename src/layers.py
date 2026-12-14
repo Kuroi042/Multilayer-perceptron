@@ -91,7 +91,6 @@ class Model:
                 dw[i] = A[i-1].T @ dz[i]  #we use the previews A
             else:
                 dw[i] = x_train_.T @ dz[i]
-            
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
@@ -102,16 +101,27 @@ class Model:
             L._weights = Wnew
             L._bias = Bnew
 
-    def fit(self, x_train_, y_train , epochs):
-        history= []
+    def fit(self,LR, x_train_, y_train , epochs):
+        val_history ,history= [] ,[]
         for epoch in range(epochs):
             Z,A  =  self.forward_propagation(x_train_)
             A2= A[-1]
             loss = self.compute_loss(A2,y_train)
             history.append(loss)
             self.backward_propagation(A,LR, y_train, x_train_)
-            print(f"epoch: {epoch} | loss: {loss}")
-        return history
+            Z,V = self.forward_propagation(x_valid_)
+            V2 = V[-1]
+            ValidLoss = self.compute_loss(V2, y_valid)
+            val_history.append(ValidLoss)
+            print(f"epoch: {epoch} | loss: {loss} , val_history: {ValidLoss}")
+
+        return history , val_history
+
+    def predict(self,x):
+        Z,A =  self.forward_propagation(x)
+        A2 =  A[-1]
+        value =  np.argmax(A2,axis=1)
+        print(value.shape)
 
 
 layer0 = Layer(23,20)
@@ -123,8 +133,8 @@ model = Model()
 model.createNetwork([layer0,layer1, layer2])
 z , a = model.forward_propagation(x_train_)
 model.compute_loss(a[-1], y_train)
-model.fit(x_train_,y_train,10)
-
+model.fit(LR,x_train_,y_train,10)
+model.predict(x_valid_)
 
 # Target = np.eye(2)[y_train]
 # print(y_train.shape)
