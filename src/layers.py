@@ -25,7 +25,6 @@ class Layer:
             limit,
             size=(in_features, _neurons)
         )
-
         self._bias = np.zeros((1, _neurons))
     
     def forward(self, x):
@@ -61,16 +60,25 @@ class Model:
     
     def compute_loss(self, A2 , y_train):
         save = np.clip(A2, 0.0000001, 1) #prevent calculating log(0)
-        # Target    = [1, 0]
-        # Predicted = [0.9, 0.1]
-        # [1,0]*[log(0.9),log(0.1)] = [log(0.9),0 ]
-        #see test.py 
         Target = np.eye(2)[y_train]
         loss = Target * np.log(save)
         loss = -1 * (np.sum(loss, axis=1))      
         loss =  np.mean(loss)
         return loss
     
+    def save_model(self,path="./saved_model.npy"):
+        parameters = {
+            "weights": [L._weights for L in self.network],
+            "biases": [L._bias for L in self.network],
+            "architecture": [
+                (L.in_features, L._neurons, L.activation)
+                for L in self.network
+            ]
+        }
+        np.save(path, parameters)
+        print(f"Model saved to {path}")
+
+
     def backward_propagation(self, A, Lr , y_train, x_train):
         
         Target,N = np.eye(2)[y_train], len(y_train)
@@ -113,11 +121,14 @@ class Model:
             V2 = V[-1]
             ValidLoss = self.compute_loss(V2, y_valid)
             val_history.append(ValidLoss)
-            train_acc.append(np.mean(np.argmax(A2, axis=1) == y_train))
-            val_acc.append(np.mean(np.argmax(V2, axis=1) == y_valid))
-            if epoch % 50 == 0:
-                print(f"epoch: {epoch} | loss: {loss:.4f} | val: {ValidLoss:.4f}")
-        return history , val_history ,train_acc,val_acc
+            t_accuracy = (np.mean(np.argmax(A2, axis=1) == y_train))
+            train_acc.append(t_accuracy)
+            val_accuracy =(np.mean(np.argmax(V2, axis=1) == y_valid))
+            val_acc.append(val_accuracy)
+            if epoch % 10== 0:
+                print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} |loss: {loss:.4f} | Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
+
+        return history , val_history ,train_acc, val_acc
 
     def predict(self, x):
         _, A = self.forward_propagation(x)
@@ -145,9 +156,16 @@ class Model:
 
         plt.tight_layout()
         plt.show()
+    def load_model(self, path="./saved_model.npy"):
+        parameters = np.load(path, allow_pickle=True).item()
+
+        for i, layer in enumerate(self.network):
+            layer._weights = parameters["weights"][i]
+            layer._bias = parameters["biases"][i]
+
+        print(f"Model loaded from {path}")
 
 layer0 = Layer(23,20)
-newshape_input =  rng.standard_normal((100,30))
 layer1 = Layer(20,10)
 layer2 = Layer(10,2,activation="softmax")
 
@@ -157,7 +175,9 @@ model.createNetwork([layer0,layer1, layer2])
 
 z , a = model.forward_propagation(x_train)
 model.compute_loss(a[-1], y_train)
-history , val_history ,train_acc,val_acc = model.fit( 0.4, x_train, y_train, 1000, x_valid, y_valid)
+history , val_history ,train_acc,val_acc = model.fit( 0.3, x_train, y_train, 1000, x_valid, y_valid)
+model.save_model("./saved_model.npy")
+
 # accuracy =  model.evaluate(x_valid)
 pred = model.predict(x_valid)
 model.Fullplot(history, val_history,train_acc,val_acc)
@@ -214,3 +234,7 @@ model.Fullplot(history, val_history,train_acc,val_acc)
 # Layer 2	(100, 10)	(10, 2) 	(100, 2)
 
 # Wnext =  (prev layer neurons , current layer neurons)
+
+
+### the plain gredient descent has weak spots
+##
