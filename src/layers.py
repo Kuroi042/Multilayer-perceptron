@@ -146,44 +146,40 @@ class Model:
         ax[0].plot(val_history, label="valid")
         ax[0].set_xlabel("epoch"); ax[0].set_ylabel("loss")
         ax[0].set_title("Loss"); ax[0].legend()
-
         # accuracy
         if train_acc is not None:
             ax[1].plot(train_acc, label="train")
             ax[1].plot(val_acc, label="valid")
             ax[1].set_xlabel("epoch"); ax[1].set_ylabel("accuracy")
             ax[1].set_title("Accuracy"); ax[1].legend()
-
         plt.tight_layout()
         plt.show()
 
     def load_model(self, path="./saved_model.npy"):
-
         parameters = np.load(path, allow_pickle=True).item()
         for i, layer in enumerate(self.network):
             layer._weights = parameters["weights"][i]
             layer._bias = parameters["biases"][i]
-
         print(f"Model loaded from {path}")
 
-layer0 = Layer(23,20)
-layer1 = Layer(20,10)
-layer2 = Layer(10,2,activation="softmax")
+# layer0 = Layer(23,20)
+# layer1 = Layer(20,10)
+# layer2 = Layer(10,2,activation="softmax")
 
 
-model = Model()
-model.createNetwork([layer0,layer1, layer2])
+# model = Model()
+# model.createNetwork([layer0,layer1, layer2])
 
 # z , a = model.forward_propagation(x_train)
-# model.compute_loss(a[-1], y_train)
+# model.1(a[-1], y_train)
 # history , val_history ,train_acc,val_acc = model.fit( 0.3, x_train, y_train, 1000, x_valid, y_valid)
 # model.save_model("./saved_model.npy")
-model.load_model("./saved_model.npy")
+# model.load_model("./saved_model.npy")
 
 # accuracy =  model.evaluate(x_valid)
-pred = model.predict(x_valid)
-accuracy =  model.evaluate(x_valid, y_valid)
-print(accuracy)
+# pred = model.predict(x_valid)
+# accuracy =  model.evaluate(x_valid, y_valid)
+# print(accuracy)
 # model.Fullplot(history, val_history,train_acc,val_acc)
 
 
