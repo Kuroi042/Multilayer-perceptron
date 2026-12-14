@@ -156,9 +156,10 @@ class Model:
 
         plt.tight_layout()
         plt.show()
-    def load_model(self, path="./saved_model.npy"):
-        parameters = np.load(path, allow_pickle=True).item()
 
+    def load_model(self, path="./saved_model.npy"):
+
+        parameters = np.load(path, allow_pickle=True).item()
         for i, layer in enumerate(self.network):
             layer._weights = parameters["weights"][i]
             layer._bias = parameters["biases"][i]
@@ -173,14 +174,17 @@ layer2 = Layer(10,2,activation="softmax")
 model = Model()
 model.createNetwork([layer0,layer1, layer2])
 
-z , a = model.forward_propagation(x_train)
-model.compute_loss(a[-1], y_train)
-history , val_history ,train_acc,val_acc = model.fit( 0.3, x_train, y_train, 1000, x_valid, y_valid)
-model.save_model("./saved_model.npy")
+# z , a = model.forward_propagation(x_train)
+# model.compute_loss(a[-1], y_train)
+# history , val_history ,train_acc,val_acc = model.fit( 0.3, x_train, y_train, 1000, x_valid, y_valid)
+# model.save_model("./saved_model.npy")
+model.load_model("./saved_model.npy")
 
 # accuracy =  model.evaluate(x_valid)
 pred = model.predict(x_valid)
-model.Fullplot(history, val_history,train_acc,val_acc)
+accuracy =  model.evaluate(x_valid, y_valid)
+print(accuracy)
+# model.Fullplot(history, val_history,train_acc,val_acc)
 
 
 # Target = np.eye(2)[y_train]
