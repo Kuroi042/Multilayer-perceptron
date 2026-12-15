@@ -40,7 +40,7 @@ class Layer:
     def derived_sigmoid(self, A):
          return sigmoid_derivative(A)
 
-    
+
 class Model:
     def __init__(self):
          pass
@@ -100,35 +100,86 @@ class Model:
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
-        for  i in range(len(self.network)):
-            L = self.network[i]
-            Wnew =  L._weights - Lr * dw[i]
-            Bnew  =  L._bias - Lr*db[i]
-            L._weights = Wnew
-            L._bias = Bnew
-
-    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid):
+        self.rmsprop_update(dw, db, Lr)  
+        # for  i in range(len(self.network)):
+        #     L = self.network[i]
+        #     Wnew =  L._weights - Lr * dw[i]
+        #     Bnew  =  L._bias - Lr*db[i]
+        #     L._weights = Wnew
+        #     L._bias = Bnew
+    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid, patience=30):
         history, val_history, train_acc, val_acc = [], [], [], []
         x_train = np.asarray(x_train, dtype=float)
         y_train = np.asarray(y_train)
+        x_valid = np.asarray(x_valid, dtype=float)
+        y_valid = np.asarray(y_valid)
+
+        best, wait, best_weights = float("inf"), 0, None
+
         for epoch in range(epochs):
-            Z,A  =  self.forward_propagation(x_train)
-            A2= A[-1]
-            loss = self.compute_loss(A2,y_train)
+            # forward on train
+            Z, A = self.forward_propagation(x_train)
+            A2 = A[-1]
+            loss = self.compute_loss(A2, y_train)
             history.append(loss)
-            self.backward_propagation(A,LR, y_train, x_train)
-            Z,V = self.forward_propagation(x_valid)
+            t_accuracy = np.mean(np.argmax(A2, axis=1) == y_train)
+            train_acc.append(t_accuracy)
+
+            # backward + update
+            self.backward_propagation(A, LR, y_train, x_train)
+
+            # forward on valid
+            Z, V = self.forward_propagation(x_valid)
             V2 = V[-1]
             ValidLoss = self.compute_loss(V2, y_valid)
             val_history.append(ValidLoss)
-            t_accuracy = (np.mean(np.argmax(A2, axis=1) == y_train))
-            train_acc.append(t_accuracy)
-            val_accuracy =(np.mean(np.argmax(V2, axis=1) == y_valid))
+            val_accuracy = np.mean(np.argmax(V2, axis=1) == y_valid)
             val_acc.append(val_accuracy)
-            if epoch % 10== 0:
-                print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} |loss: {loss:.4f} | Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
 
-        return history , val_history ,train_acc, val_acc
+            if epoch % 10 == 0:
+                print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} | loss: {loss:.4f} "
+                    f"| Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
+
+            # early stopping
+        # early stopping (only when patience is set)
+            if patience is not None:
+                if ValidLoss < best:
+                    best, wait = ValidLoss, 0
+                    best_weights = [(L._weights.copy(), L._bias.copy()) for L in self.network]
+                else:
+                    wait += 1
+                    if wait >= patience:
+                        print(f"early stop at epoch {epoch} | best val_loss {best:.4f}")
+                        break
+
+        # restore the best weights
+        if best_weights is not None:
+            for L, (w, b) in zip(self.network, best_weights):
+                L._weights, L._bias = w, b
+
+        return history, val_history, train_acc, val_acc
+    # def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid):
+    #     history, val_history, train_acc, val_acc = [], [], [], []
+    #     x_train = np.asarray(x_train, dtype=float)
+    #     y_train = np.asarray(y_train)
+    #     for epoch in range(epochs):
+    #         Z,A  =  self.forward_propagation(x_train)
+    #         A2= A[-1]
+    #         loss = self.compute_loss(A2,y_train)
+    #         history.append(loss)
+    #         self.backward_propagation(A,LR, y_train, x_train)
+    #         Z,V = self.forward_propagation(x_valid)
+    #         V2 = V[-1]
+    #         ValidLoss = self.compute_loss(V2, y_valid)
+    #         val_history.append(ValidLoss)
+    #         t_accuracy = (np.mean(np.argmax(A2, axis=1) == y_train))
+    #         train_acc.append(t_accuracy)
+    #         val_accuracy =(np.mean(np.argmax(V2, axis=1) == y_valid))
+    #         val_acc.append(val_accuracy)
+    #         if epoch % 10== 0:
+    #             print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} |loss: {loss:.4f} | Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
+
+    #     return history , val_history ,train_acc, val_acc
 
     def predict(self, x):
         _, A = self.forward_propagation(x)
@@ -156,85 +207,30 @@ class Model:
         plt.show()
 
     def load_model(self, path="./saved_model.npy"):
-        parameters = np.load(path, allow_pickle=True).item()
-        for i, layer in enumerate(self.network):
-            layer._weights = parameters["weights"][i]
-            layer._bias = parameters["biases"][i]
+        p = np.load(path, allow_pickle=True).item()
+        self.network = [Layer(i, n, a) for (i, n, a) in p["architecture"]]
+        for layer, w, b in zip(self.network, p["weights"], p["biases"]):
+            layer._weights = w
+            layer._bias = b
         print(f"Model loaded from {path}")
 
-# layer0 = Layer(23,20)
-# layer1 = Layer(20,10)
-# layer2 = Layer(10,2,activation="softmax")
 
+    def sgd_update(self, dw, db, lr):
+        for i, L in enumerate(self.network):
+            L._weights = L._weights - lr * dw[i]
+            L._bias    = L._bias    - lr * db[i]
 
-# model = Model()
-# model.createNetwork([layer0,layer1, layer2])
+    def rmsprop_update(self, dw, db, lr, rho=0.9, eps=1e-8):
+        for i, L in enumerate(self.network):
+            # first time only: create the memory
+            if not hasattr(L, "vW"):
+                L.vW = np.zeros_like(L._weights)
+                L.vb = np.zeros_like(L._bias)
 
-# z , a = model.forward_propagation(x_train)
-# model.1(a[-1], y_train)
-# history , val_history ,train_acc,val_acc = model.fit( 0.3, x_train, y_train, 1000, x_valid, y_valid)
-# model.save_model("./saved_model.npy")
-# model.load_model("./saved_model.npy")
+            L.vW = rho * L.vW + (1 - rho) * dw[i] ** 2
+            L.vb = rho * L.vb + (1 - rho) * db[i] ** 2
 
-# accuracy =  model.evaluate(x_valid)
-# pred = model.predict(x_valid)
-# accuracy =  model.evaluate(x_valid, y_valid)
-# print(accuracy)
-# model.Fullplot(history, val_history,train_acc,val_acc)
+            L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vW) + eps)
+            L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vb) + eps)
 
-
-# Target = np.eye(2)[y_train]
-# print(y_train.shape)
-# print(f"A1 shape {A1.shape}")
-# print(f"Target shape {Target.shape}")
-# L =layer2.CCEntropy(A2,y_train) ##* we will need it later in the training History
-# print(f"Loss {L}")
-# dz2 = (A2-Target)/455 ##A-Traget/455 its  === Dz2  --> the The output error:
-# print(f"dz2 shape {dz2.shape}")
-# print(f"AT {A1.transpose().shape}")# we use A1 output before softmax #*A1ᵀ
-# Dw2 = A1.transpose() @ dz2 # dW2 = A1ᵀ @ dZ2 , multiply by the input A2
-# print(f"Dw2 {Dw2.shape}")
-# ###*calculating the baises db2
-# #* blame = input × mistake   1*dz2
-# db2 = np.sum(dz2, axis=0, keepdims=True)## we sum the errors of all 455 samples , for each neurons
-
-# print(db2.shape)
-# print(f"bias = {layer2._bias.shape} weights {layer2._weights.shape}")
-# ##lets calculate the new weights W2 and new Bias B2
-# Wnew =  layer2._weights - 0.01 * Dw2
-# Bnew  =  layer2._bias - 0.01*db2
-# layer2._bias = Bnew 
-# layer2._weights =  Wnew  
-# Z , A2= layer2.forward(A1)
-# L =layer2.CCEntropy(A2,y_train) 
-# # print(f"Bnew {Bnew} Wnew {Wnew}")
-# print(f"Loss {L}")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# A1 → (455, 10)
-# A2 → (455, 2)
-# dz2 → (455, 2)
-# dW2 → (10, 2)
-
-# Layer	Input shape	Weight shape	Output shape
-# Layer 0	(100, 30)	(30, 20)	(100, 20)
-# Layer 1	(100, 20)	(20, 10)	(100, 10)
-# Layer 2	(100, 10)	(10, 2) 	(100, 2)
-
-# Wnext =  (prev layer neurons , current layer neurons)
-
-
-### the plain gredient descent has weak spots
-##
+    
