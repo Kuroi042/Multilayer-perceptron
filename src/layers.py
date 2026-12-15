@@ -107,8 +107,12 @@ class Model:
         #     Bnew  =  L._bias - Lr*db[i]
         #     L._weights = Wnew
         #     L._bias = Bnew
-    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid, patience=30):
+
+    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid,
+            patience=30, batch_size=32):
+
         history, val_history, train_acc, val_acc = [], [], [], []
+
         x_train = np.asarray(x_train, dtype=float)
         y_train = np.asarray(y_train)
         x_valid = np.asarray(x_valid, dtype=float)
@@ -117,69 +121,80 @@ class Model:
         best, wait, best_weights = float("inf"), 0, None
 
         for epoch in range(epochs):
-            # forward on train
+
+            # Shuffle training data
+            indices = np.random.permutation(len(x_train))
+            x_shuffled = x_train[indices]
+            y_shuffled = y_train[indices]
+
+            # Mini-batch training
+            for i in range(0, len(x_train), batch_size):
+                end = i + batch_size
+
+                x_batch = x_shuffled[i:end]
+                y_batch = y_shuffled[i:end]
+
+                # Forward propagation
+                Z, A = self.forward_propagation(x_batch)
+
+                # Backward propagation + weight update
+                self.backward_propagation(A, LR, y_batch, x_batch)
+
+            # Evaluate the entire training set
             Z, A = self.forward_propagation(x_train)
             A2 = A[-1]
+
             loss = self.compute_loss(A2, y_train)
             history.append(loss)
+
             t_accuracy = np.mean(np.argmax(A2, axis=1) == y_train)
             train_acc.append(t_accuracy)
 
-            # backward + update
-            self.backward_propagation(A, LR, y_train, x_train)
-
-            # forward on valid
+            # Evaluate the entire validation set
             Z, V = self.forward_propagation(x_valid)
             V2 = V[-1]
+
             ValidLoss = self.compute_loss(V2, y_valid)
             val_history.append(ValidLoss)
+
             val_accuracy = np.mean(np.argmax(V2, axis=1) == y_valid)
             val_acc.append(val_accuracy)
 
             if epoch % 10 == 0:
-                print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} | loss: {loss:.4f} "
-                    f"| Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
+                print(
+                    f"epoch: {epoch} | accuracy: {t_accuracy:.4f} "
+                    f"| loss: {loss:.4f} "
+                    f"| Val_accuracy: {val_accuracy:.4f} "
+                    f"| val_Loss: {ValidLoss:.4f}"
+                )
 
-            # early stopping
-        # early stopping (only when patience is set)
+            # Early stopping
             if patience is not None:
                 if ValidLoss < best:
                     best, wait = ValidLoss, 0
-                    best_weights = [(L._weights.copy(), L._bias.copy()) for L in self.network]
+
+                    best_weights = [
+                        (L._weights.copy(), L._bias.copy())
+                        for L in self.network
+                    ]
                 else:
                     wait += 1
+
                     if wait >= patience:
-                        print(f"early stop at epoch {epoch} | best val_loss {best:.4f}")
+                        print(
+                            f"early stop at epoch {epoch} "
+                            f"| best val_loss {best:.4f}"
+                        )
                         break
 
-        # restore the best weights
+        # Restore the best weights
         if best_weights is not None:
             for L, (w, b) in zip(self.network, best_weights):
                 L._weights, L._bias = w, b
 
         return history, val_history, train_acc, val_acc
-    # def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid):
-    #     history, val_history, train_acc, val_acc = [], [], [], []
-    #     x_train = np.asarray(x_train, dtype=float)
-    #     y_train = np.asarray(y_train)
-    #     for epoch in range(epochs):
-    #         Z,A  =  self.forward_propagation(x_train)
-    #         A2= A[-1]
-    #         loss = self.compute_loss(A2,y_train)
-    #         history.append(loss)
-    #         self.backward_propagation(A,LR, y_train, x_train)
-    #         Z,V = self.forward_propagation(x_valid)
-    #         V2 = V[-1]
-    #         ValidLoss = self.compute_loss(V2, y_valid)
-    #         val_history.append(ValidLoss)
-    #         t_accuracy = (np.mean(np.argmax(A2, axis=1) == y_train))
-    #         train_acc.append(t_accuracy)
-    #         val_accuracy =(np.mean(np.argmax(V2, axis=1) == y_valid))
-    #         val_acc.append(val_accuracy)
-    #         if epoch % 10== 0:
-    #             print(f"epoch: {epoch} | accuracy: {t_accuracy:.4f} |loss: {loss:.4f} | Val_accuracy: {val_accuracy:.4f} | val_Loss: {ValidLoss:.4f}")
 
-    #     return history , val_history ,train_acc, val_acc
+    
 
     def predict(self, x):
         _, A = self.forward_propagation(x)

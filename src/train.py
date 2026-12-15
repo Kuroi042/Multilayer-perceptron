@@ -3,23 +3,27 @@ import numpy as np
 rng = np.random.default_rng(seed=42)
 from layers import Model , Layer
 
-# sequentias = [
-#     Layer(23, 50),
-#     Layer(50,30 ),
-#     Layer(30, 21),
-#     Layer(21, 15),
-#     Layer(15, 15),
-#     Layer(15, 2, activation="softmax") 
-
-# ]
 sequentias = [
-    Layer(23, 20),
-    Layer(20, 10),
-    Layer(10, 2, activation="softmax"),
+    Layer(23, 50),
+    Layer(50,30),
+    Layer(30, 21),
+    Layer(21, 15),
+    Layer(15, 15),
+    Layer(15, 15),
+    Layer(15, 15),
+
+    Layer(15, 15),
+
+    Layer(15, 2, activation="softmax") 
+
 ]
+# sequentias = [
+#     Layer(23, 20),
+#     Layer(20, 10),
+#     Layer(10, 2, activation="softmax"),
+# ]
 model = Model()
 model.createNetwork(sequentias )
-history , val_history ,train_acc,val_acc = model.fit(0.001, x_train, y_train, 1000, x_valid, y_valid, patience=None)
-
+history , val_history ,train_acc,val_acc = model.fit(0.001, x_train, y_train, 1000, x_valid, y_valid, patience=400,batch_size= 30)
 model.Fullplot(history, val_history, train_acc, val_acc)
 model.save_model("./saved_model.npy")

@@ -1,22 +1,22 @@
 import numpy as np 
  
-# def sigmoid(x):
-    # x= np.array(x)
-    # return np.where(
-    #     x>=0,
-    #     1/(1+np.exp(-x)),
-    #     np.exp(x) / (1+np.exp(x))
-    #     )
 def sigmoid(x):
-    return 0.5 * (1 + np.tanh(x / 2))
+    x= np.array(x)
+    return np.where(
+        x>=0,
+        1/(1+np.exp(-x)),
+        np.exp(x) / (1+np.exp(x))
+        )
+# def sigmoid(x):
+#     return 0.5 * (1 + np.tanh(x / 2))
 
 x= np.array([-2, 0, 2])
 
-def sigmoid_derivative(A):
-    return A * (1 - A)
-# def sigmoid_derivative(x):
-#     x= np.array(x)
-#     return x*(1-x)
+# def sigmoid_derivative(A):
+#     return A * (1 - A)
+def sigmoid_derivative(x):
+    x= np.array(x)
+    return x*(1-x)
 
 #softmax convet the last hidden network layer logis to probabilities
 # imagine z[2,1] == [0.731,0.269]

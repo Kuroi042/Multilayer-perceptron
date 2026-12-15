@@ -4,7 +4,8 @@ import pandas as pd
 # from pathlib import Path
 from sklearn.model_selection import train_test_split
 
-path  = "/home/kenshin/Desktop/DataProject/multilayer-perceptron/data.csv"
+# path  = "/home/kenshin/Desktop/DataProject/multilayer-per`ceptron/data.csv"
+path  ="/goinfre/mbouderr/Multilayer-perceptron/data.csv"
 def load_csv(Path):
     col_names = [
     'id', 'diag',
