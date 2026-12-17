@@ -1,0 +1,47 @@
+
+
+
+
+
+
+
+
+an epoch mean the model has completed one full trainign cycle over
+the entire data
+suppos x_train  = 455  epoch =100
+the model will have the opportunity to learn from all x_train samples
+during each epoch 
+- shuffle the data: to prevent the model from learning based on the original order of the dataset
+we repeat this before every epoch 
+- we use mini-batch , we take x_train and we devide it to smaller groupe
+we process 32 sample at a time , to update the weights more frequently
+and avoid processing the dataset in one operation
+and use less memory than full batch trainign
+we have 455 and we have batch = 32samples so 455/32 = 15
+so we have 15 batch per epoch 
+
+**Z,A = self.forward_prob(x_batch)
+we extract the batch and we send it the neural netword
+############
+Input → Hidden Layer 0 → Hidden Layer 1 → Output Layer
+############
+what happen inside forward_prob?
+--> we calculate the wighted sum Z +  appies the activation function to produce A
+then we assigne A to the next x_train Input 
+x_train become the next layer input , we repeat this until we reach the output layer 
+the output layer aplies softmax
+## We use A that contains the activation output of every layer , to save all of them because backprop
+needs the previous layer' activations to calculate the weight gredients 
+##self.backward_propagation(A, LR, y_batch, x_batch)
+**the backward_propagation use the predictions A and the correct answer Y_batch to calculate 
+to calculate how much eachweight and bias contributed to the error
+weights update : adjust the weights and biases using this calculated gredients and the LR
+this happen only once per mini-batch , not once per epoch
+for 455 samples we use batch of 32 backprop runs 15 times per epoch
+
+##### Z is just a ""raw Guess"" prediction based stricly on a weighted combination of the input features
+A obvious observation Z is linear stacked result a straight line , represent the combination of the input features
+Why we need A???
+applying Activation on Z bends or filter that raw prediction
+for example , turning negative value to 0 relu || squashing them into prob between (0,1) with sigmoid
+the A replace the x and the weights get a random value for each layer

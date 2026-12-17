@@ -176,3 +176,47 @@ CCEntropy(p, t)
 # Y	true labels, one-hot (np.eye(2)[y_train])	(455, 2)
 # 455	number of samples, this is the "batch average"	
 # dW2	result, same shape as W2	(n, 2)
+
+
+
+#we use np,eye(2) to convert the label into one-hot encoding
+# 0 = Bening | 1 =Malignant
+# y_train = [0, 1, 1, 0] == Target =    [
+                                        # [1, 0],
+                                        # [0, 1],
+                                        # [0, 1],
+                                        # [1, 0]
+                                        # ]
+#because the output layer has two neurons and uses softmax produce prob per sample
+## we convert y_train into ""onehot"" encoded traget
+           # [0.8 0.2]
+# A[-1] =    [0.3 0.7]
+#            [0.6 0.4]
+#            [0.9 0.1]  
+#we need to compare these (A) Prediction with correct answers (target)
+# to caculate the output later error
+# we get the numbe rof samples N =32 len(y_train)
+# we use it to caculate the average gradient accros the batch 
+# once for all 
+### Dz: gredient of the loss with respect to Z ==  mesure how the error changes with the layer's weighted sum
+### Dw: Gradient of the loss with respect to weights	=== Tells us how to adjust weights
+# db == 	Gradient of the loss with respect to biases	Tells us how to adjust biases
+# i -=1  ===> i = 3-1 =2
+
+# if i == len(self.network)-1:  # output layer
+####  dz[i] = (A[i] - Target) / N
+# first we use A[i] the values of the output layer then we go in descending order
+#dz referes to how much the value of loss changes in respect of the weighted sum Z changes 
+# Dz= (A[i] - Target)/N  ==> is the error seperated on all the samples
+#####                                                                 #########
+####Dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])##
+#####                                                                 #########
+#unlike output layer , we dont have a direct comparaison between its activation and the correct target
+## the A[i] in hidden layer holds detected features , not final predictions,and cant be compared to Target values
+###A[i] contains values like radius =0.5 , perimtere =0.9 while A[-1] has [1,1,0,1,0,1]
+# in Dz hidden layer we use Dz[i] for the output layer in dz[i+1]
+#also we use self.network._weights fromt he output layer  too 
+# and we multply the value by the derivative sigmoid of A[i] of the output layer
+#we use derviative to undo the sigmoid activation A[i] = sigmoid(Z[i]) and mesure how sensitive the neurons 
+# was at that moment  
+# remember in forward A[i]= sigmoid(Z[i])

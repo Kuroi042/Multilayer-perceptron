@@ -89,6 +89,7 @@ class Model:
             
             #weights
             if i == len(self.network)-1: #outputlayer 
+        #we calculate the "output-layer" gradient for every sample in the batch
                 dz[i] = (A[i]-Target)/N
             else: #hiddern layers
                 dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])
