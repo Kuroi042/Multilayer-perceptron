@@ -220,3 +220,21 @@ CCEntropy(p, t)
 #we use derviative to undo the sigmoid activation A[i] = sigmoid(Z[i]) and mesure how sensitive the neurons 
 # was at that moment  
 # remember in forward A[i]= sigmoid(Z[i])
+
+
+
+
+
+####
+# after the forwad prop we get the output A[-1] with sigmoid-softmax applied 
+#  it represent the final prediction
+#  then we use A[-1] target devided on number of samples to get the error  seperated on all the sample
+#  we call it dz represent the change of the error in respect of the change of the layer's weighed sum
+#  after getting the dz we use this value in calculation the dz for the hidden layer ,
+#  we use   dz[i+1] from the output layer and we use the weights from the output layer too
+# dz[i+1] @ _weights.T  ,
+#  the products represent the dA[i] which is the error of the activated output A[i]
+# the output is dA[i] , then multiplying by sigmoid_derivative(A[i]) , is the exact step undo the 
+#the sigmoid and turn dA[i]  to dz[i]
+# then we multiply with derivationof sigmoid A to undo the sigmoid layer and get the error  
+# 

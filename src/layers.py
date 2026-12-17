@@ -89,12 +89,12 @@ class Model:
             
             #weights
             if i == len(self.network)-1: #outputlayer 
-        #we calculate the "output-layer" gradient for every sample in the batch
+        #we calculate the "output-layer" gradient for every sample in the batch 
                 dz[i] = (A[i]-Target)/N
             else: #hiddern layers
                 dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])
-                        # Calculate dw
-            if i > 0:
+                        # Calculate dz for the hidden layer using A[-1] from output layer
+            if i > 0: #is output layer A.T@dz we use hidden layer i-1 output
                 dw[i] = A[i-1].T @ dz[i]  #we use the previews A
             else:
                 dw[i] = x_train.T @ dz[i]
@@ -102,12 +102,12 @@ class Model:
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
         self.rmsprop_update(dw, db, Lr)  
-        # for  i in range(len(self.network)):
-        #     L = self.network[i]
-        #     Wnew =  L._weights - Lr * dw[i]
-        #     Bnew  =  L._bias - Lr*db[i]
-        #     L._weights = Wnew
-        #     L._bias = Bnew
+        for  i in range(len(self.network)):
+            L = self.network[i]
+            Wnew =  L._weights - Lr * dw[i]
+            Bnew  =  L._bias - Lr*db[i]
+            L._weights = Wnew
+            L._bias = Bnew
 
     def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid,
             patience=30, batch_size=32):
