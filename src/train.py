@@ -24,6 +24,7 @@ sequentias = [
 # ]
 model = Model()
 model.createNetwork(sequentias )
-history , val_history ,train_acc,val_acc = model.fit(0.001, x_train, y_train, 1000, x_valid, y_valid, patience=30,batch_size= 30)
+history , val_history ,train_acc,val_acc = model.fit(0.001, x_train, y_train, 1000, x_valid,
+                             y_valid,optimizer=None, patience=30,batch_size= 30)
 model.Fullplot(history, val_history, train_acc, val_acc)
 model.save_model("./saved_model.npy")

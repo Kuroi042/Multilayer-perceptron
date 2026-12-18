@@ -77,7 +77,7 @@ class Model:
         print(f"Model saved to {path}")
 
 
-    def backward_propagation(self, A, Lr , y_train, x_train):
+    def backward_propagation(self, A, Lr , y_train, x_train, optimizer):
         
         Target,N = np.eye(2)[y_train], len(y_train)
         i  = len(self.network)
@@ -101,15 +101,17 @@ class Model:
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
-        # self.rmsprop_update(dw, db, Lr)  
-        for  i in range(len(self.network)):
-            L = self.network[i]
-            Wnew =  L._weights - Lr * dw[i]
-            Bnew  =  L._bias - Lr*db[i]
-            L._weights = Wnew
-            L._bias = Bnew
+        if optimizer == "rmsprop":
+            self.rmsprop_update(dw, db, Lr)  
+        else:
+            for  i in range(len(self.network)):
+                L = self.network[i]
+                Wnew =  L._weights - Lr * dw[i]
+                Bnew  =  L._bias - Lr*db[i]
+                L._weights = Wnew
+                L._bias = Bnew
 
-    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid,
+    def fit(self, LR, x_train, y_train, epochs, x_valid, y_valid,optimizer,
             patience=30, batch_size=32):
 
         history, val_history, train_acc, val_acc = [], [], [], []
@@ -139,7 +141,7 @@ class Model:
                 Z, A = self.forward_propagation(x_batch)
 
                 # Backward propagation + weight update
-                self.backward_propagation(A, LR, y_batch, x_batch)
+                self.backward_propagation(A, LR, y_batch, x_batch,optimizer)
 
             # Evaluate the entire training set
             _, A = self.forward_propagation(x_train)
@@ -152,6 +154,7 @@ class Model:
             train_acc.append(t_accuracy)
 
             _, V = self.forward_propagation(x_valid)
+
             V2 = V[-1]
 
             ValidLoss = self.compute_loss(V2, y_valid)
@@ -231,18 +234,17 @@ class Model:
         print(f"Model loaded from {path}")
 
 
-    def rmsprop_update(self, dw, db, lr, rho=0.9, eps=1e-8):
+    def rmsprop_update(self, dw, db, lr, rho=0.9, nonzero=1e-8):
         for i, L in enumerate(self.network):
             #create the memory
             if not hasattr(L, "vweight"):
                 L.vweight = np.zeros_like(L._weights)
                 L.vbias = np.zeros_like(L._bias)
-
+            #combination 0.9vw +0.1dw
             L.vweight = rho * L.vweight + (1 - rho) * dw[i] ** 2
             L.vbias = rho * L.vbias + (1 - rho) * db[i] ** 2
+            #updated weights using (0.1+0.9)vweight devision
+            L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vweight) + nonzero)
+            L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vbias) + nonzero)
 
-            L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vweight) + eps)
-            L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vbias) + eps)
 
-# rho = ontrol how much previous gredient history we keep
-#eps a tiny value that prevent devision by zero
