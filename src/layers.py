@@ -101,7 +101,7 @@ class Model:
             #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
-        self.rmsprop_update(dw, db, Lr)  
+        # self.rmsprop_update(dw, db, Lr)  
         for  i in range(len(self.network)):
             L = self.network[i]
             Wnew =  L._weights - Lr * dw[i]
@@ -143,15 +143,14 @@ class Model:
 
             # Evaluate the entire training set
             _, A = self.forward_propagation(x_train)
-            A2 = A[-1]
+            A2 = A[-1]# last element to compute loss
 
             loss = self.compute_loss(A2, y_train)
             history.append(loss)
-
+            #compare with target
             t_accuracy = np.mean(np.argmax(A2, axis=1) == y_train)
             train_acc.append(t_accuracy)
 
-            # Evaluate the entire validation set
             _, V = self.forward_propagation(x_valid)
             V2 = V[-1]
 
@@ -171,14 +170,14 @@ class Model:
 
             # Early stopping
             if patience is not None:
-                if ValidLoss < best:
+                if ValidLoss < best: #return False
                     best, wait = ValidLoss, 0
 
                     best_weights = [
                         (L._weights.copy(), L._bias.copy())
                         for L in self.network
                     ]
-                else:
+                else: #ValidLoss <best
                     wait += 1
 
                     if wait >= patience:
@@ -199,6 +198,7 @@ class Model:
 
     def predict(self, x):
         _, A = self.forward_propagation(x)
+        # print()
         return np.argmax(A[-1], axis=1)
 
         
@@ -231,22 +231,18 @@ class Model:
         print(f"Model loaded from {path}")
 
 
-    def sgd_update(self, dw, db, lr):
-        for i, L in enumerate(self.network):
-            L._weights = L._weights - lr * dw[i]
-            L._bias    = L._bias    - lr * db[i]
-
     def rmsprop_update(self, dw, db, lr, rho=0.9, eps=1e-8):
         for i, L in enumerate(self.network):
-            # first time only: create the memory
-            if not hasattr(L, "vW"):
-                L.vW = np.zeros_like(L._weights)
-                L.vb = np.zeros_like(L._bias)
+            #create the memory
+            if not hasattr(L, "vweight"):
+                L.vweight = np.zeros_like(L._weights)
+                L.vbias = np.zeros_like(L._bias)
 
-            L.vW = rho * L.vW + (1 - rho) * dw[i] ** 2
-            L.vb = rho * L.vb + (1 - rho) * db[i] ** 2
+            L.vweight = rho * L.vweight + (1 - rho) * dw[i] ** 2
+            L.vbias = rho * L.vbias + (1 - rho) * db[i] ** 2
 
-            L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vW) + eps)
-            L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vb) + eps)
+            L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vweight) + eps)
+            L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vbias) + eps)
 
-    
+# rho = ontrol how much previous gredient history we keep
+#eps a tiny value that prevent devision by zero
