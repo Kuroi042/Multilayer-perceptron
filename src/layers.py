@@ -28,8 +28,6 @@ class Layer:
         self._bias = np.zeros((1, _neurons))
     
     def forward(self, x):
-        # print(x.shape)
-        # print("weight ", self._weights.shape)
         Z= (x @ self._weights) + self._bias # the wighted sum !
         A = (self.sigmoid_act(Z)) if self.activation == "sigmoid" else softmax(Z)
         return Z , A
@@ -90,10 +88,12 @@ class Model:
             #weights
             if i == len(self.network)-1: #outputlayer 
         #we calculate the "output-layer" gradient for every sample in the batch 
-                dz[i] = (A[i]-Target)/N
+                dz[i] = (A[i]-Target)/N ## the blame
             else: #hiddern layers
+                #think of it like a megaphone to 
                 dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])
-                        # Calculate dz for the hidden layer using A[-1] from output layer
+                #tuurn it into Z raw and without sigmoid
+            # like splitting a restaurant bill after a bad meal:
             if i > 0: #is output layer A.T@dz we use hidden layer i-1 output
                 dw[i] = A[i-1].T @ dz[i]  #we use the previews A
             else:
@@ -142,7 +142,7 @@ class Model:
                 self.backward_propagation(A, LR, y_batch, x_batch)
 
             # Evaluate the entire training set
-            Z, A = self.forward_propagation(x_train)
+            _, A = self.forward_propagation(x_train)
             A2 = A[-1]
 
             loss = self.compute_loss(A2, y_train)
@@ -152,7 +152,7 @@ class Model:
             train_acc.append(t_accuracy)
 
             # Evaluate the entire validation set
-            Z, V = self.forward_propagation(x_valid)
+            _, V = self.forward_propagation(x_valid)
             V2 = V[-1]
 
             ValidLoss = self.compute_loss(V2, y_valid)

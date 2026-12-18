@@ -238,3 +238,44 @@ CCEntropy(p, t)
 #the sigmoid and turn dA[i]  to dz[i]
 # then we multiply with derivationof sigmoid A to undo the sigmoid layer and get the error  
 # 
+#after dz calculation which the raw blame distributed on weighted 
+# 
+
+##########################################DZ########################################3
+# Multiplying dz[i+1] by weights.T means collecting all the blame sent back from every next-layer neuron you connected to,
+#  based on how loudly you talked to each one.
+# Imagine you are a neuron in layer i. You shouted your answer forward to 2 bosses in layer i+1:
+# • You yelled at Boss A with a megaphone (weight = 10).
+# • You whispered to Boss B (weight = 1).
+# Later, both bosses get into trouble (dz[i+1]):
+# • Boss A gets a blame of 5.
+# • Boss B gets a blame of 2.
+# When you do dz[i+1] @ weights.T, you simply add up your share of both bosses' trouble:
+# • From Boss A: 5 (blame) × 10 (megaphone) = 50
+# • From Boss B: 2 (blame) × 1 (whisper) = 2
+# • Your total blame (dz[i]): 50 + 2 = 52
+#* then we multiply with derivation to undo the sgmoid layer activation and make it row
+
+
+##### to recap backprop
+# in fit function first thing we do is forward prop in this function we are supposed to 
+# calculate the weighted sum of the inputfeatures and the random generated weights
+# and then calculate the A which the sigmoid activation function the applies the non linearity aspect on 
+# the weighted sum ,because without an sigmoid activation, we will get a linear relationship between all features
+# while the relation between feature are non linear , our dataset output is a classification M and B 
+# means the expected output wil be a sectors not a regression line , means the weighted sum should be bends 
+# between [0,1] as predictions so in the final output we result a preciton % for M and B 
+# the forward prop should result : Z raw blame of the weighte sum and A which is the activated weighte sum has value [1,0]
+
+# then we move to the next part of our fit program . The backprop 
+# the forwad prop gives the A and which is the most important value in this function
+# the backprop start with the output layer value and start going backward using A[i+1] and A[i-1]
+# in  a reversed loop using L hidden-layers as a itirator , Now our main goal is to find the new updated Weights
+# using this function  ##  dw[i] = x_train.T @ dz[i] ## so first we need to find Dz which is the raw blame or the error distribued on all the samples
+# we get the blame value by calculation the difference between the final hidden layer preduction and the valid target result
+# then we divid on the number of batch samples , then we get the value of Dz for the last hidden layer before the output layer result
+# , then we use the same method for the upper layer n-1 , but in this case we gonna use dz[i+1]  as the blame that we gonna distribute
+# on all the netword weights , like a megaphone that will magnifiy the error rate through all the weights though all the layer
+# then we multiply by derivative of sigmoid 
+# to undo the activation layer Added by A[i] and keep the dz as the raw blame.  
+
