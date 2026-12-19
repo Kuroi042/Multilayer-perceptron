@@ -1,23 +1,17 @@
-from fn_split import x_train, x_valid, y_train, y_valid
+from fn_split import x_train, x_valid, y_train, y_valid ,plot_predictions
 from activations import sigmoid ,sigmoid_derivative ,softmax
 import matplotlib.pyplot as plt
 LR =0
 import numpy as np
 rng = np.random.default_rng(seed=42)
 
-#big misunderstanding!! :
-# in_feature in literally the number of feature each sample have
-#for example we have 100 apple each apple has 100 feature inside a layer of30 neurons
-#we declare layer(100,30) ,but if we want to declare a number of sample of 100 apple with 50 input feature
-# we should use layer(50,30) , then use (100,50) in forwad function !!
 class Layer:
     #input is the number of features
     def __init__(self, in_features, _neurons, activation =  "sigmoid" ):
         self.in_features = in_features
         self._neurons = _neurons
         self.activation = activation
-        self._bias  = np.zeros((1,_neurons), dtype=float)
-        ## create weight for each feature input in a neuron
+        #Xavier
         limit = np.sqrt(6 / (in_features + _neurons))
 
         self._weights = rng.uniform(
@@ -197,7 +191,6 @@ class Model:
 
         return history, val_history, train_acc, val_acc
 
-    
 
     def predict(self, x):
         _, A = self.forward_propagation(x)
@@ -206,6 +199,7 @@ class Model:
     def evaluate(self, x, y):
         _, A = self.forward_propagation(x)
         loss = self.compute_loss(A[-1], y)
+        return loss
         
         accuracy = np.mean(np.argmax(A[-1], axis=1) == y)
         print(f"Loss :{loss} \nAccuracy: {accuracy}")
@@ -226,7 +220,7 @@ class Model:
         plt.tight_layout()
         plt.show()
 
-    def load_model(self, path="./saved_model.npy"):
+    def load_model(self, path="./model/saved_model.npy"):
             p = np.load(path, allow_pickle=True).item()
             self.network = [Layer(i, n, a) for (i, n, a) in p["architecture"]]
             for layer, w, b in zip(self.network, p["weights"], p["biases"]):

@@ -1,6 +1,7 @@
 # Split data ipipnto training and testing sets
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 # from pathlib import Path
 from sklearn.model_selection import train_test_split
 
@@ -49,6 +50,67 @@ def standarisation(x_train , x_valid):
     x_train=  (x_train-mean)/std
     x_valid = (x_valid-mean)/std
     return x_train , x_valid
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+def confusion_matrix(y_true, y_pred):
+    y_true = np.asarray(y_true).astype(int)
+    y_pred = np.asarray(y_pred).astype(int)
+
+    matrix = np.zeros((2, 2), dtype=int)
+
+    for actual, predicted in zip(y_true, y_pred):
+        matrix[actual, predicted] += 1
+
+    return matrix
+
+
+def plot_predictions(y_true, y_pred):
+    cm = confusion_matrix(y_true, y_pred)
+
+    fig, ax = plt.subplots(figsize=(7, 6))
+
+    image = ax.imshow(cm, cmap="Blues")
+
+    # Color bar
+    fig.colorbar(image, ax=ax)
+
+    # Labels
+    classes = ["Benign (B)", "Malignant (M)"]
+
+    ax.set_xticks([0, 1])
+    ax.set_yticks([0, 1])
+
+    ax.set_xticklabels(classes)
+    ax.set_yticklabels(classes)
+
+    ax.set_xlabel("Predicted diagnosis")
+    ax.set_ylabel("Actual diagnosis")
+    ax.set_title("Confusion Matrix")
+
+    # Display values inside cells
+    threshold = cm.max() / 2
+
+    for i in range(2):
+        for j in range(2):
+            ax.text(
+                j, i,
+                str(cm[i, j]),
+                ha="center",
+                va="center",
+                color="white" if cm[i, j] > threshold else "black",
+                fontsize=16,
+                fontweight="bold"
+            )
+
+    plt.tight_layout()
+    plt.show()
+
+    return cm
+
 
 init_df = load_csv(path)
 raw_df =  encode_diag(init_df)
