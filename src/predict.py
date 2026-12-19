@@ -6,5 +6,5 @@ model = Model()
  
 model.load_model("./saved_model.npy")
 pred = model.predict(x_valid)
-accuracy =  model.evaluate(x_valid, y_valid)
-print(accuracy)
+
+model.evaluate(x_valid, y_valid)

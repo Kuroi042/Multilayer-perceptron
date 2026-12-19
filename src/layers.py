@@ -64,17 +64,17 @@ class Model:
         loss =  np.mean(loss)
         return loss
     
-    def save_model(self,path="./saved_model.npy"):
-        parameters = {
+    def save_model(self, path, loss, accuracy):
+        data = {
+            "architecture": [(L.in_features,L._neurons, L.activation) for L in self.network],
             "weights": [L._weights for L in self.network],
             "biases": [L._bias for L in self.network],
-            "architecture": [
-                (L.in_features, L._neurons, L.activation)
-                for L in self.network
-            ]
+            "loss": loss,
+            "accuracy": accuracy,
         }
-        np.save(path, parameters)
+        np.save(path, data)
         print(f"Model saved to {path}")
+
 
 
     def backward_propagation(self, A, Lr , y_train, x_train, optimizer):
@@ -201,13 +201,14 @@ class Model:
 
     def predict(self, x):
         _, A = self.forward_propagation(x)
-        # print()
         return np.argmax(A[-1], axis=1)
 
-        
     def evaluate(self, x, y):
-        return np.mean(self.predict(x) == y)
-
+        _, A = self.forward_propagation(x)
+        loss = self.compute_loss(A[-1], y)
+        
+        accuracy = np.mean(np.argmax(A[-1], axis=1) == y)
+        print(f"Loss :{loss} \nAccuracy: {accuracy}")
     def Fullplot(self, history, val_history, train_acc=None, val_acc=None):
         fig, ax = plt.subplots(1, 2, figsize=(11, 4))
 
@@ -226,12 +227,14 @@ class Model:
         plt.show()
 
     def load_model(self, path="./saved_model.npy"):
-        p = np.load(path, allow_pickle=True).item()
-        self.network = [Layer(i, n, a) for (i, n, a) in p["architecture"]]
-        for layer, w, b in zip(self.network, p["weights"], p["biases"]):
-            layer._weights = w
-            layer._bias = b
-        print(f"Model loaded from {path}")
+            p = np.load(path, allow_pickle=True).item()
+            self.network = [Layer(i, n, a) for (i, n, a) in p["architecture"]]
+            for layer, w, b in zip(self.network, p["weights"], p["biases"]):
+                layer._weights = w
+                layer._bias = b
+            print(f"Model loaded from {path}")
+
+
 
 
     def rmsprop_update(self, dw, db, lr, rho=0.9, nonzero=1e-8):
