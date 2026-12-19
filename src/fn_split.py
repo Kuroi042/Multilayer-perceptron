@@ -21,7 +21,6 @@ def load_csv(Path):
     'concave_points_worst', 'symmetry_worst', 'fractal_dimension_worst'
 ]
     df  = pd.read_csv(Path,header=None ,names=col_names )
-    df =  pd.read_csv('data.csv', header=None, names=col_names)
     return df
 
 def encode_diag(df):
@@ -45,8 +44,8 @@ def proceed_split(df):
     return x_train , x_valid, y_train , y_valid
 
 def standarisation(x_train , x_valid):
-    mean  =  x_train.mean()
-    std =  x_train.std()
+    mean  =  x_train.mean(axis=0)
+    std =  x_train.std(axis=0)+1e-8 #onzero 
     x_train=  (x_train-mean)/std
     x_valid = (x_valid-mean)/std
     return x_train , x_valid
@@ -75,10 +74,8 @@ def plot_predictions(y_true, y_pred):
 
     image = ax.imshow(cm, cmap="Blues")
 
-    # Color bar
     fig.colorbar(image, ax=ax)
 
-    # Labels
     classes = ["Benign (B)", "Malignant (M)"]
 
     ax.set_xticks([0, 1])
@@ -91,7 +88,6 @@ def plot_predictions(y_true, y_pred):
     ax.set_ylabel("Actual diagnosis")
     ax.set_title("Confusion Matrix")
 
-    # Display values inside cells
     threshold = cm.max() / 2
 
     for i in range(2):
@@ -112,8 +108,10 @@ def plot_predictions(y_true, y_pred):
     return cm
 
 
-init_df = load_csv(path)
-raw_df =  encode_diag(init_df)
-x_train_ , x_valid_, y_train , y_valid =  proceed_split(raw_df)
-x_train , x_valid = standarisation(x_train_, x_valid_)
-# print(x_train)
+def get_data():
+    init_df = load_csv(path)
+    raw_df = encode_diag(init_df)
+    x_train, x_valid, y_train, y_valid = proceed_split(raw_df)
+    x_train, x_valid = standarisation(x_train, x_valid)
+    return x_train, x_valid, y_train, y_valid
+

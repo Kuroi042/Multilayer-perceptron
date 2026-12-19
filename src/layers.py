@@ -1,4 +1,4 @@
-from fn_split import x_train, x_valid, y_train, y_valid ,plot_predictions
+# from fn_split import get_data
 from activations import sigmoid ,sigmoid_derivative ,softmax
 import matplotlib.pyplot as plt
 LR =0
@@ -199,10 +199,11 @@ class Model:
     def evaluate(self, x, y):
         _, A = self.forward_propagation(x)
         loss = self.compute_loss(A[-1], y)
-        return loss
-        
-        accuracy = np.mean(np.argmax(A[-1], axis=1) == y)
-        print(f"Loss :{loss} \nAccuracy: {accuracy}")
+        y_pred = self.predict(x)
+        y_true = np.asarray(y).reshape(-1)
+        accuracy = np.mean(y_pred == y_true)
+        return loss , accuracy 
+  
     def Fullplot(self, history, val_history, train_acc=None, val_acc=None):
         fig, ax = plt.subplots(1, 2, figsize=(11, 4))
 

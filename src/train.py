@@ -1,4 +1,5 @@
-from fn_split import x_train, x_valid, y_train, y_valid
+# from ..main import x_train, x_valid, y_train, y_valid
+from fn_split import get_data
 import numpy as np
 rng = np.random.default_rng(seed=42)
 from layers import Model , Layer
@@ -15,7 +16,7 @@ def main():
         Layer(15, 15),
         Layer(15, 2, activation="softmax")
     ]
-
+    x_train, x_valid, y_train, y_valid = get_data()
     model = Model()
     model.createNetwork(sequentias)
 
