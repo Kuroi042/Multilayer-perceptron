@@ -1,7 +1,10 @@
 from src.activations import sigmoid, sigmoid_derivative, softmax
-import matplotlib.pyplot as plt
 LR =0
 import numpy as np
+try:
+    from multilayerperceptron.curve import plot_curves
+except ModuleNotFoundError:  # Direct execution from the repository root.
+    from src.multilayerperceptron.curve import plot_curves
 rng = np.random.default_rng(seed=42)
 
 class Layer:
@@ -198,19 +201,7 @@ class Model:
         return loss, accuracy, mse, rms
   
     def Fullplot(self, history, val_history, train_acc=None, val_acc=None):
-        fig, ax = plt.subplots(1, 2, figsize=(11, 4))
-
-        ax[0].plot(history, label="train")
-        ax[0].plot(val_history, label="valid")
-        ax[0].set_xlabel("epoch"); ax[0].set_ylabel("loss")
-        ax[0].set_title("Loss"); ax[0].legend()
-        if train_acc is not None:
-            ax[1].plot(train_acc, label="train")
-            ax[1].plot(val_acc, label="valid")
-            ax[1].set_xlabel("epoch"); ax[1].set_ylabel("accuracy")
-            ax[1].set_title("Accuracy"); ax[1].legend()
-        plt.tight_layout()
-        plt.show()
+        return plot_curves(history, val_history, train_acc, val_acc)
 
     def load_model(self, path="./model/saved_model.npy"):
             p = np.load(path, allow_pickle=True).item()

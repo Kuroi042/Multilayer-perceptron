@@ -1,39 +1,14 @@
 import numpy as np
-import matplotlib.pyplot as plt
 
 from src.layers import Model
-
-
-def confusion_matrix(y_true, y_pred):
-    y_true = np.asarray(y_true).astype(int)
-    y_pred = np.asarray(y_pred).astype(int)
-    matrix = np.zeros((2, 2), dtype=int)
-    for actual, predicted in zip(y_true, y_pred):
-        matrix[actual, predicted] += 1
-    return matrix
+try:
+    from multilayerperceptron.cm import confusion_matrix, plot_confusion_matrix
+except ModuleNotFoundError:  # Direct execution from the repository root.
+    from src.multilayerperceptron.cm import confusion_matrix, plot_confusion_matrix
 
 
 def plot_predictions(y_true, y_pred):
-    cm = confusion_matrix(y_true, y_pred)
-    fig, ax = plt.subplots(figsize=(7, 6))
-    image = ax.imshow(cm, cmap="Blues")
-    fig.colorbar(image, ax=ax)
-    classes = ["Benign (B)", "Malignant (M)"]
-    ax.set_xticks([0, 1])
-    ax.set_yticks([0, 1])
-    ax.set_xticklabels(classes)
-    ax.set_yticklabels(classes)
-    ax.set_xlabel("Predicted diagnosis")
-    ax.set_ylabel("Actual diagnosis")
-    ax.set_title("Confusion Matrix")
-    threshold = cm.max() / 2
-    for i in range(2):
-        for j in range(2):
-            ax.text(j, i, str(cm[i, j]), ha="center", va="center",
-                    color="white" if cm[i, j] > threshold else "black",
-                    fontsize=16, fontweight="bold")
-    plt.tight_layout()
-    plt.show()
+    cm, _, _ = plot_confusion_matrix(y_true, y_pred)
     return cm
 
 
