@@ -1,13 +1,8 @@
-# Split data ipipnto training and testing sets
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-# from pathlib import Path
 from sklearn.model_selection import train_test_split
 
-# path  = "/home/kenshin/Desktop/DataProject/multilayer-per`ceptron/data.csv"
-path  ="/goinfre/mbouderr/Multilayer-perceptron/data.csv"
-def load_csv(Path):
+def load_csv(path):
     col_names = [
     'id', 'diag',
     'radius_mean', 'texture_mean', 'perimeter_mean', 'area_mean',
@@ -20,8 +15,9 @@ def load_csv(Path):
     'smoothness_worst', 'compactness_worst', 'concavity_worst',
     'concave_points_worst', 'symmetry_worst', 'fractal_dimension_worst'
 ]
-    df  = pd.read_csv(Path,header=None ,names=col_names )
+    df = pd.read_csv(path, header=None, names=col_names)
     return df
+
 
 def encode_diag(df):
     df['diag_encoded'] = df['diag'].map({'B': 0, 'M': 1})
@@ -45,73 +41,22 @@ def proceed_split(df):
 
 def standarisation(x_train , x_valid):
     mean  =  x_train.mean(axis=0)
-    std =  x_train.std(axis=0)+1e-8 #onzero 
+    std =  x_train.std(axis=0)+1e-8
     x_train=  (x_train-mean)/std
     x_valid = (x_valid-mean)/std
     return x_train , x_valid
 
 
-import numpy as np
-import matplotlib.pyplot as plt
 
 
-def confusion_matrix(y_true, y_pred):
-    y_true = np.asarray(y_true).astype(int)
-    y_pred = np.asarray(y_pred).astype(int)
 
-    matrix = np.zeros((2, 2), dtype=int)
-
-    for actual, predicted in zip(y_true, y_pred):
-        matrix[actual, predicted] += 1
-
-    return matrix
-
-
-def plot_predictions(y_true, y_pred):
-    cm = confusion_matrix(y_true, y_pred)
-
-    fig, ax = plt.subplots(figsize=(7, 6))
-
-    image = ax.imshow(cm, cmap="Blues")
-
-    fig.colorbar(image, ax=ax)
-
-    classes = ["Benign (B)", "Malignant (M)"]
-
-    ax.set_xticks([0, 1])
-    ax.set_yticks([0, 1])
-
-    ax.set_xticklabels(classes)
-    ax.set_yticklabels(classes)
-
-    ax.set_xlabel("Predicted diagnosis")
-    ax.set_ylabel("Actual diagnosis")
-    ax.set_title("Confusion Matrix")
-
-    threshold = cm.max() / 2
-
-    for i in range(2):
-        for j in range(2):
-            ax.text(
-                j, i,
-                str(cm[i, j]),
-                ha="center",
-                va="center",
-                color="white" if cm[i, j] > threshold else "black",
-                fontsize=16,
-                fontweight="bold"
-            )
-
-    plt.tight_layout()
-    plt.show()
-
-    return cm
-
-
-def get_data():
+def get_data(path):
     init_df = load_csv(path)
     raw_df = encode_diag(init_df)
+
     x_train, x_valid, y_train, y_valid = proceed_split(raw_df)
+
     x_train, x_valid = standarisation(x_train, x_valid)
+
     return x_train, x_valid, y_train, y_valid
 

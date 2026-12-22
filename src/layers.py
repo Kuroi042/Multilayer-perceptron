@@ -1,17 +1,14 @@
-# from fn_split import get_data
-from activations import sigmoid ,sigmoid_derivative ,softmax
+from src.activations import sigmoid, sigmoid_derivative, softmax
 import matplotlib.pyplot as plt
 LR =0
 import numpy as np
 rng = np.random.default_rng(seed=42)
 
 class Layer:
-    #input is the number of features
     def __init__(self, in_features, _neurons, activation =  "sigmoid" ):
         self.in_features = in_features
         self._neurons = _neurons
         self.activation = activation
-        #Xavier
         limit = np.sqrt(6 / (in_features + _neurons))
 
         self._weights = rng.uniform(
@@ -22,7 +19,7 @@ class Layer:
         self._bias = np.zeros((1, _neurons))
     
     def forward(self, x):
-        Z= (x @ self._weights) + self._bias # the wighted sum !
+        Z= (x @ self._weights) + self._bias
         A = (self.sigmoid_act(Z)) if self.activation == "sigmoid" else softmax(Z)
         return Z , A
 
@@ -51,12 +48,19 @@ class Model:
         return weighted_sum , Activation
     
     def compute_loss(self, A2 , y_train):
-        save = np.clip(A2, 0.0000001, 1) #prevent calculating log(0)
+        save = np.clip(A2, 0.0000001, 1)
         Target = np.eye(2)[y_train]
         loss = Target * np.log(save)
         loss = -1 * (np.sum(loss, axis=1))      
         loss =  np.mean(loss)
         return loss
+
+    def compute_mse(self, predictions, y):
+        targets = np.eye(predictions.shape[1])[np.asarray(y, dtype=int).reshape(-1)]
+        return float(np.mean((predictions - targets) ** 2))
+
+    def compute_rms(self, predictions, y):
+        return float(np.sqrt(self.compute_mse(predictions, y)))
     
     def save_model(self, path, loss, accuracy):
         data = {
@@ -79,20 +83,14 @@ class Model:
         i-=1
         for L in reversed(self.network):
             
-            #weights
-            if i == len(self.network)-1: #outputlayer 
-        #we calculate the "output-layer" gradient for every sample in the batch 
-                dz[i] = (A[i]-Target)/N ## the blame
-            else: #hiddern layers
-                #think of it like a megaphone to 
+            if i == len(self.network)-1:
+                dz[i] = (A[i]-Target)/N
+            else:
                 dz[i] = dz[i+1] @ self.network[i+1]._weights.T * sigmoid_derivative(A[i])
-                #tuurn it into Z raw and without sigmoid
-            # like splitting a restaurant bill after a bad meal:
-            if i > 0: #is output layer A.T@dz we use hidden layer i-1 output
-                dw[i] = A[i-1].T @ dz[i]  #we use the previews A
+            if i > 0:
+                dw[i] = A[i-1].T @ dz[i]
             else:
                 dw[i] = x_train.T @ dz[i]
-            #biase
             db[i] = np.sum(dz[i], axis=0, keepdims=True)
             i -=1
         if optimizer == "rmsprop":
@@ -119,31 +117,25 @@ class Model:
 
         for epoch in range(epochs):
 
-            # Shuffle training data
             indices = np.random.permutation(len(x_train))
             x_shuffled = x_train[indices]
             y_shuffled = y_train[indices]
 
-            # Mini-batch training
             for i in range(0, len(x_train), batch_size):
                 end = i + batch_size
 
                 x_batch = x_shuffled[i:end]
                 y_batch = y_shuffled[i:end]
 
-                # Forward propagation
                 Z, A = self.forward_propagation(x_batch)
 
-                # Backward propagation + weight update
                 self.backward_propagation(A, LR, y_batch, x_batch,optimizer)
 
-            # Evaluate the entire training set
             _, A = self.forward_propagation(x_train)
-            A2 = A[-1]# last element to compute loss
+            A2 = A[-1]
 
             loss = self.compute_loss(A2, y_train)
             history.append(loss)
-            #compare with target
             t_accuracy = np.mean(np.argmax(A2, axis=1) == y_train)
             train_acc.append(t_accuracy)
 
@@ -165,16 +157,15 @@ class Model:
                     f"| val_Loss: {ValidLoss:.4f}"
                 )
 
-            # Early stopping
             if patience is not None:
-                if ValidLoss < best: #return False
+                if ValidLoss < best:
                     best, wait = ValidLoss, 0
 
                     best_weights = [
                         (L._weights.copy(), L._bias.copy())
                         for L in self.network
                     ]
-                else: #ValidLoss <best
+                else:
                     wait += 1
 
                     if wait >= patience:
@@ -184,7 +175,6 @@ class Model:
                         )
                         break
 
-        # Restore the best weights
         if best_weights is not None:
             for L, (w, b) in zip(self.network, best_weights):
                 L._weights, L._bias = w, b
@@ -198,21 +188,22 @@ class Model:
 
     def evaluate(self, x, y):
         _, A = self.forward_propagation(x)
-        loss = self.compute_loss(A[-1], y)
+        predictions = A[-1]
+        loss = self.compute_loss(predictions, y)
         y_pred = self.predict(x)
         y_true = np.asarray(y).reshape(-1)
         accuracy = np.mean(y_pred == y_true)
-        return loss , accuracy 
+        mse = self.compute_mse(predictions, y_true)
+        rms = self.compute_rms(predictions, y_true)
+        return loss, accuracy, mse, rms
   
     def Fullplot(self, history, val_history, train_acc=None, val_acc=None):
         fig, ax = plt.subplots(1, 2, figsize=(11, 4))
 
-        #  loss
         ax[0].plot(history, label="train")
         ax[0].plot(val_history, label="valid")
         ax[0].set_xlabel("epoch"); ax[0].set_ylabel("loss")
         ax[0].set_title("Loss"); ax[0].legend()
-        # accuracy
         if train_acc is not None:
             ax[1].plot(train_acc, label="train")
             ax[1].plot(val_acc, label="valid")
@@ -234,14 +225,11 @@ class Model:
 
     def rmsprop_update(self, dw, db, lr, rho=0.9, nonzero=1e-8):
         for i, L in enumerate(self.network):
-            #create the memory
             if not hasattr(L, "vweight"):
                 L.vweight = np.zeros_like(L._weights)
                 L.vbias = np.zeros_like(L._bias)
-            #combination 0.9vw +0.1dw
             L.vweight = rho * L.vweight + (1 - rho) * dw[i] ** 2
             L.vbias = rho * L.vbias + (1 - rho) * db[i] ** 2
-            #updated weights using (0.1+0.9)vweight devision
             L._weights = L._weights - lr * dw[i] / (np.sqrt(L.vweight) + nonzero)
             L._bias    = L._bias    - lr * db[i] / (np.sqrt(L.vbias) + nonzero)
 
