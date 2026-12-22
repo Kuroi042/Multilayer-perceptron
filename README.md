@@ -27,6 +27,10 @@ Enter `q` at the dataset prompt to quit.
 
 The trained model is saved to `model/saved_model.npy`.
 
+## Further reading
+
+For a beginner-friendly explanation of the project, read the [Medium guide](https://medium.com/@penpenpino/building-a-multilayer-perceptron-from-scratch-a-beginners-guide-42-multilayer-perceptron-project-63c3b3cef351).
+
 ## Project structure
 
 ```text
